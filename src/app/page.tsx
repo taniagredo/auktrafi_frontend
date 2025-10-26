@@ -2,25 +2,100 @@
 
 import { usePrivy } from '@privy-io/react-auth'
 import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { useChainId } from 'wagmi'
 
 export default function LandingPage() {
   const { ready, authenticated, login } = usePrivy()
   const router = useRouter()
+  const chainId = useChainId()
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  // Debug logs
+  useEffect(() => {
+    console.log('🔍 Landing Page Debug:', {
+      ready,
+      authenticated,
+      chainId,
+      isLoading
+    })
+  }, [ready, authenticated, chainId, isLoading])
 
   // Redirect if already authenticated
   useEffect(() => {
-    if (ready && authenticated) {
-      router.push('/marketplace')
+    if (ready) {
+      console.log('✅ Privy is ready')
+      setIsLoading(false)
+      if (authenticated) {
+        console.log('✅ User authenticated, redirecting...')
+        router.push('/marketplace')
+      }
     }
   }, [ready, authenticated, router])
 
-  const handleGoToApp = () => {
+  // Timeout fallback (si no carga en 10 segundos)
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (!ready) {
+        console.error('❌ Privy timeout - not ready after 10s')
+        setError('Connection timeout. Please refresh the page.')
+        setIsLoading(false)
+      }
+    }, 10000)
+    
+    return () => clearTimeout(timeout)
+  }, [ready])
+
+  const handleGoToApp = async () => {
     if (!authenticated) {
-      login()
+      try {
+        console.log('🔐 Opening login modal...')
+        await login()
+      } catch (error) {
+        console.error('❌ Login error:', error)
+        setError('Failed to connect. Please try again.')
+      }
     } else {
       router.push('/marketplace')
     }
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <main className="min-h-screen bg-gradient-to-br from-red-600 via-pink-600 to-orange-600 flex items-center justify-center p-4">
+        <div className="text-center bg-white rounded-2xl p-8 max-w-md">
+          <div className="text-6xl mb-4">⚠️</div>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Connection Error</h2>
+          <p className="text-gray-600 mb-4">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700"
+          >
+            🔄 Reload Page
+          </button>
+        </div>
+      </main>
+    )
+  }
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <main className="min-h-screen bg-gradient-to-br from-blue-600 via-purple-600 to-pink-600 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-6xl mb-4 animate-pulse">⏳</div>
+          <p className="text-xl font-semibold text-white mb-2">Loading Auktrafi...</p>
+          <p className="text-sm text-white/70">Initializing Privy...</p>
+          {!ready && (
+            <div className="mt-4">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
+            </div>
+          )}
+        </div>
+      </main>
+    )
   }
 
   return (
@@ -28,41 +103,41 @@ export default function LandingPage() {
       {/* Animated Background */}
       <div className="absolute inset-0 overflow-hidden">
         <div className="absolute w-96 h-96 bg-white/10 rounded-full blur-3xl -top-48 -left-48 animate-pulse"></div>
-        <div className="absolute w-96 h-96 bg-white/10 rounded-full blur-3xl -bottom-48 -right-48 animate-pulse delay-1000"></div>
+        <div className="absolute w-96 h-96 bg-white/10 rounded-full blur-3xl -bottom-48 -right-48 animate-pulse" style={{ animationDelay: '1s' }}></div>
       </div>
 
       {/* Content */}
       <div className="relative z-10 text-center px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
         {/* Logo/Icon */}
-        <div className="mb-8 animate-fade-in">
-          <div className="text-9xl mb-6 animate-bounce-slow">🏠</div>
+        <div className="mb-8">
+          <div className="text-9xl mb-6">🏠</div>
         </div>
 
         {/* Title */}
-        <h1 className="text-6xl sm:text-7xl md:text-8xl font-bold text-white mb-6 animate-fade-in-up">
+        <h1 className="text-6xl sm:text-7xl md:text-8xl font-bold text-white mb-6">
           Auktrafi
         </h1>
 
         {/* Subtitle */}
-        <p className="text-xl sm:text-2xl text-white/90 mb-12 font-medium animate-fade-in-up delay-200">
+        <p className="text-xl sm:text-2xl text-white/90 mb-12 font-medium">
           Decentralized Real Estate Reservations & Auctions
         </p>
 
         {/* Features Grid */}
-        <div className="grid md:grid-cols-3 gap-6 mb-12 animate-fade-in-up delay-400">
-          <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+        <div className="grid md:grid-cols-3 gap-6 mb-12">
+          <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20 hover:bg-white/20 transition-all">
             <div className="text-4xl mb-3">🏗️</div>
             <h3 className="text-white font-bold text-lg mb-2">Own Properties</h3>
             <p className="text-white/80 text-sm">Create and manage your tokenized real estate vaults</p>
           </div>
           
-          <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+          <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20 hover:bg-white/20 transition-all">
             <div className="text-4xl mb-3">📋</div>
             <h3 className="text-white font-bold text-lg mb-2">Reserve</h3>
             <p className="text-white/80 text-sm">Stake PYUSD to book your dream property</p>
           </div>
           
-          <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+          <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20 hover:bg-white/20 transition-all">
             <div className="text-4xl mb-3">🏆</div>
             <h3 className="text-white font-bold text-lg mb-2">Bid & Win</h3>
             <p className="text-white/80 text-sm">Compete in auctions for exclusive reservations</p>
@@ -73,9 +148,9 @@ export default function LandingPage() {
         <button
           onClick={handleGoToApp}
           disabled={!ready}
-          className="group relative inline-flex items-center gap-3 px-12 py-6 bg-white text-purple-600 rounded-2xl font-bold text-2xl shadow-2xl hover:shadow-3xl transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed animate-fade-in-up delay-600"
+          className="group relative inline-flex items-center gap-3 px-12 py-6 bg-white text-purple-600 rounded-2xl font-bold text-2xl shadow-2xl hover:shadow-3xl transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <span>Go to App</span>
+          <span>{authenticated ? 'Go to App' : 'Connect & Start'}</span>
           <svg 
             className="w-8 h-8 group-hover:translate-x-2 transition-transform" 
             fill="none" 
@@ -86,68 +161,22 @@ export default function LandingPage() {
           </svg>
         </button>
 
+        {/* Network Status */}
+        {ready && (
+          <div className="mt-8">
+            <p className="text-white/70 text-sm">
+              Connected to: <span className="font-bold">
+                {chainId === 11155111 ? 'Sepolia' : chainId === 421614 ? 'Arbitrum Sepolia' : 'Ethereum'}
+              </span>
+            </p>
+          </div>
+        )}
+
         {/* Info Text */}
-        <p className="mt-8 text-white/70 text-sm animate-fade-in-up delay-800">
-          Powered by <span className="font-bold">PYUSD and Hardhat</span>. <br />
-          Currently deployed on <span className="font-bold">Ethereum</span> & <span className="font-bold">Arbitrum</span>
+        <p className="mt-8 text-white/70 text-sm">
+          Powered by <span className="font-bold">PYUSD and Hardhat</span>
         </p>
-
-        {/* Test Link (Development) */}
-        <div className="mt-4 animate-fade-in-up delay-1000">
-          <button
-            onClick={() => router.push('/test-booking')}
-            className="text-white/50 hover:text-white/80 text-xs underline transition-colors"
-          >
-            🧪 Test Booking Flow
-          </button>
-        </div>
       </div>
-
-      {/* Custom Animations */}
-      <style jsx>{`
-        @keyframes fade-in {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes fade-in-up {
-          from {
-            opacity: 0;
-            transform: translateY(30px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        @keyframes bounce-slow {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-20px); }
-        }
-        .animate-fade-in {
-          animation: fade-in 1s ease-out;
-        }
-        .animate-fade-in-up {
-          animation: fade-in-up 1s ease-out;
-        }
-        .delay-200 {
-          animation-delay: 0.2s;
-        }
-        .delay-400 {
-          animation-delay: 0.4s;
-        }
-        .delay-600 {
-          animation-delay: 0.6s;
-        }
-        .delay-800 {
-          animation-delay: 0.8s;
-        }
-        .delay-1000 {
-          animation-delay: 1s;
-        }
-        .animate-bounce-slow {
-          animation: bounce-slow 3s ease-in-out infinite;
-        }
-      `}</style>
     </main>
   )
 }

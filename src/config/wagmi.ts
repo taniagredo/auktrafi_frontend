@@ -1,47 +1,40 @@
 import { http, createConfig } from 'wagmi'
 import { mainnet, arbitrum, sepolia, arbitrumSepolia } from 'wagmi/chains'
 
+const ALCHEMY_KEY = process.env.NEXT_PUBLIC_ALCHEMY_API_KEY || 'demo'
+
 export const config = createConfig({
   chains: [mainnet, arbitrum, sepolia, arbitrumSepolia],
   transports: {
-    [mainnet.id]: http(),
-    [arbitrum.id]: http(),
-    [sepolia.id]: http(),
-    [arbitrumSepolia.id]: http(),
+    [mainnet.id]: http(`https://eth-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}`),
+    [arbitrum.id]: http(`https://arb-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}`),
+    [sepolia.id]: http(`https://eth-sepolia.g.alchemy.com/v2/${ALCHEMY_KEY}`),
+    [arbitrumSepolia.id]: http(`https://arb-sepolia.g.alchemy.com/v2/${ALCHEMY_KEY}`),
   },
 })
 
-/**
- * Factory Contract Addresses - Night-by-Night Booking System
- * 
- * These are the ONLY factory contracts we use.
- * All vaults are created and managed through these addresses.
- * 
- * UPDATED: New deployment with night-by-night availability management
- * 
- * If you deploy a new factory, UPDATE these addresses here.
- */
 export const CONTRACT_ADDRESSES = {
-  // TESTNETS (Active) - Night-by-Night System
-  [sepolia.id]: '0x8d0A0Ff1516ff56b36f55D0348D58A63b2751E91', // DigitalHouseFactory - Sepolia
-  [arbitrumSepolia.id]: '0xBdB8AcD5c9feA0C7bC5D3ec5F99E2C198526a58F', // DigitalHouseFactory - Arbitrum Sepolia
-  
-  // MAINNETS (Not deployed yet)
-  [mainnet.id]: '0x0000000000000000000000000000000000000000', // TODO: Deploy to mainnet
-  [arbitrum.id]: '0x0000000000000000000000000000000000000000', // TODO: Deploy to arbitrum
+  [sepolia.id]: '0x2B7399bce5fCa0715d98D0aD3FD4661AA261fD6E',
+  [arbitrumSepolia.id]: '0x3d948AEE9A3eC7760e05A09797691079dE6B4E59',
+  [mainnet.id]: '0x0000000000000000000000000000000000000000',
+  [arbitrum.id]: '0x0000000000000000000000000000000000000000',
 } as const
 
 export const PYUSD_ADDRESSES = {
   [sepolia.id]: '0xCaC524BcA292aaade2DF8A05cC58F0a65B1B3bB9',
   [arbitrumSepolia.id]: '0x637A1259C6afd7E3AdF63993cA7E58BB438aB1B1',
-  // Add mainnet and arbitrum PYUSD addresses
-  [mainnet.id]: '0x6c3ea9036406852006290770BEdFcAbA0e23A0e8', // PYUSD on Ethereum Mainnet
-  [arbitrum.id]: '0x0000000000000000000000000000000000000000', // TODO: Add arbitrum PYUSD address
+  [mainnet.id]: '0x6c3ea9036406852006290770BEdFcAbA0e23A0e8',
+  [arbitrum.id]: '0x0000000000000000000000000000000000000000',
 } as const
 
-// Date utility functions for daily sub-vault system
+export const VAULT_IMPLEMENTATION_ADDRESSES = {
+  [sepolia.id]: '0x847Fc56F9B339db4f977e3cC553f2159A3018F99',
+  [arbitrumSepolia.id]: '0x6BB856e23f60CeBda2360ba9E1559249535b98f0',
+  [mainnet.id]: '0x0000000000000000000000000000000000000000',
+  [arbitrum.id]: '0x0000000000000000000000000000000000000000',
+} as const
+
 export const dateToTimestamp = (date: Date): number => {
-  // Get start of day in UTC
   const d = new Date(date)
   d.setUTCHours(0, 0, 0, 0)
   return Math.floor(d.getTime() / 1000)
@@ -56,4 +49,3 @@ export const getStartOfDay = (date: Date): Date => {
   d.setUTCHours(0, 0, 0, 0)
   return d
 }
-
